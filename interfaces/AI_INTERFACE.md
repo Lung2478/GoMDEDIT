@@ -9,7 +9,7 @@
 
 ### 1. 單一執行檔三模態與安全鐵律
 
-同一支 `GoMDEDIT.exe`（v1.3.0）免安裝、不依賴系統 Python、100% 離線運作，提供三種執行模式：
+同一支 `GoMDEDIT.exe`（V2.0.0）免安裝、不依賴系統 Python、100% 離線運作，提供三種執行模式：
 1. **桌面 GUI 模式**：雙擊啟動或傳入檔案／資料夾路徑（`GoMDEDIT.exe notes.md`）。
 2. **內建 `stdio` MCP Server 模式（推薦給 AI 客戶端）**：直接執行 `GoMDEDIT.exe mcp`，於行程內（In-Process）以 JSON-RPC 2.0 回應 6 個工具，零冷啟動子行程延遲。
 3. **無頭命令列模式（Headless CLI）**：直接傳入頂層子指令（`info` / `audit` / `check` / `fix-encoding` / `normalize` / `batch` 或 `--version` / `--help`），零視窗靜默執行並輸出標準 UTF-8 JSON。
@@ -91,7 +91,7 @@ GoMDEDIT.exe batch .\legacy_docs --output .\rebuilt_clean --eol lf --json --repo
 ## English Specification
 
 ### 1. Three-Mode Single Executable & Non-Overwrite Guardrail
-`GoMDEDIT.exe` (v1.3.0) runs completely offline with zero external Python installation:
+`GoMDEDIT.exe` (V2.0.0) runs completely offline with zero external Python installation:
 * **Desktop GUI**: Double-click or pass file/folder paths (`GoMDEDIT.exe notes.md`).
 * **Built-in `stdio` MCP Server**: Run `GoMDEDIT.exe mcp` (JSON-RPC 2.0, Protocol `2024-11-05`) — executes all 6 tools in-process with zero subprocess cold-start latency. See [`interfaces/mcp/mcp_config_example.json`](./mcp/mcp_config_example.json).
 * **Headless CLI**: Top-level subcommands (`info`, `audit`, `check`, `fix-encoding`, `normalize`, `batch`) returning structured UTF-8 JSON.

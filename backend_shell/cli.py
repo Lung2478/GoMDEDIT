@@ -29,7 +29,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 from api import GoMDEditApi, IGNORED_DIRS, SUPPORTED_TEXT_EXTENSIONS
 
 APP_NAME = "GoMDEDIT"
-APP_VERSION = "1.3.0"
+APP_VERSION = "2.0.0"
 APP_LICENSE = "Apache-2.0"
 APP_COPYRIGHT = "Copyright 2026 GoXEDIT Project (Lung2478)"
 

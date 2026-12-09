@@ -357,6 +357,7 @@ def run_tests() -> None:
         assert run_headless_cli(["info", "--json", "--report", info_report]) == 0
         info_data = json.loads(Path(info_report).read_text(encoding="utf-8"))
         assert info_data["app"] == "GoMDEDIT" and info_data["offline"] is True
+        assert info_data["version"] == "2.0.0"
         assert info_data["license"] == "Apache-2.0"
         assert info_data["nonOverwriteGuardrail"] is True
         assert info_data["mcpCommand"] == ["GoMDEDIT.exe", "mcp"]
@@ -453,6 +454,7 @@ def run_tests() -> None:
             if line.strip()
         }
         assert rpc_resps[1]["result"]["serverInfo"]["name"] == "gomdedit-mcp"
+        assert rpc_resps[1]["result"]["serverInfo"]["version"] == "2.0.0"
         assert rpc_resps[2]["result"] == {}
         tool_names = [t["name"] for t in rpc_resps[3]["result"]["tools"]]
         assert tool_names == [
