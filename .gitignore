@@ -1,0 +1,88 @@
+# ==============================================================================
+# GoMDEDIT — Git Ignore Rules
+# Ensures the public repository contains only clean, core GoMDEDIT source files,
+# build/test scripts, and documentation (zero secrets, histories, or build junk).
+# ==============================================================================
+
+# --- Build Outputs & Single-File Distribution ---
+# Keep compiled executables and local distribution bundles out of Git history
+# (distribute /dist artifacts directly or via GitHub Releases).
+dist/
+build/
+*.spec
+*.exe
+*.msi
+*.zip
+
+# --- Python Environment & Bytecode ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Frontend (Node.js / Vite / TypeScript) ---
+frontend/node_modules/
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- User Runtime State, Edit History & Logs ---
+# Runtime config and recent-file history live in ~/.gomdedit/, never in the repo.
+.gomdedit/
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+
+# --- Pasted Local Scratch Assets (prevent accidental screenshot commits in root) ---
+/assets/
+
+# --- Secrets, Credentials & Private Keys ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+*.secret
+secrets.*
+*credentials*.json
+*service-account*.json
+id_rsa
+id_ed25519
+
+# --- IDE & Editor Local Settings ---
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# --- OS Generated Files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/

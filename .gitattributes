@@ -1,1 +1,20 @@
+# Enforce consistent LF line endings in Git across Windows / macOS / Linux
 * text=auto eol=lf
+
+# Windows batch / PowerShell scripts can keep CRLF on checkout if needed
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Explicitly mark binary assets to avoid corruption or noisy diffs
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.exe binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary
+*.zip binary

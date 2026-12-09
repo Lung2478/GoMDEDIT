@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "gomdedit": {
+      "command": "C:\\path\\to\\GoMDEDIT.exe",
+      "args": ["mcp"]
+    }
+  }
+}

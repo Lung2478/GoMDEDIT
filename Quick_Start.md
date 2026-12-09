@@ -40,26 +40,25 @@
 | `Ctrl + Shift + L` | 展開 / 收合左側檔案樹與大綱側邊欄 |
 | `Esc` | 完成單一區塊編輯並即時重新渲染 |
 
-### 4. AI 代理人與無頭批次命令列（Headless CLI）
-除桌面圖形介面外，`GoMDEDIT.exe` 亦提供零視窗靜默執行之批次命令列介面，方便 AI 模型與企業腳本自動化處理大量檔案（完整規格見 `AI_INTERFACE.md`）：
+### 4. AI 代理人、內建 MCP 與無頭命令列（Headless CLI）
+除桌面圖形介面外，`GoMDEDIT.exe` 直接內建 **零 Python 依賴 `stdio` MCP Server (`GoMDEDIT.exe mcp`)** 與統一 **無頭命令列接口**（全面強制獨立 `--output` 嚴禁覆寫原檔，完整規格見 `interfaces/AI_INTERFACE.md` 與 `interfaces/skills/gomdedit-operator/SKILL.md`）：
 ```powershell
-# 查看版本與支援指令
-.\GoMDEDIT.exe --version --report .\version.json
+# 查看版本、授權與支援副檔名
+.\GoMDEDIT.exe info --json --report .\info.json
 
-# 預覽修復資料夾內所有檔案的亂碼與舊編碼（不寫入磁碟）
-.\GoMDEDIT.exe --cli fix-encoding .\docs_folder --recursive --dry-run --report .\preview.json
+# 唯讀盤點資料夾內所有檔案的亂碼、編碼與問題數
+.\GoMDEDIT.exe audit .\docs_folder --json --report .\audit.json
+
+# 一站式安全批次重製至獨立輸出目錄（修亂碼 + 轉 UTF-8 + 換行正規化，絕不覆寫原檔）
+.\GoMDEDIT.exe batch .\docs_folder --output .\rebuilt_docs --eol lf --json --report .\batch.json
 
 # 離線檢查 Markdown 圍欄、相對圖片連結、JSON 與 HTML 語法
-.\GoMDEDIT.exe --cli check .\docs_folder --recursive --report .\check.json
+.\GoMDEDIT.exe check .\rebuilt_docs --json --report .\check.json
 ```
 
-### 5. 隱私、授權與免責聲明
+### 5. 隱私與授權
 * **離線隱私**：`GoMDEDIT.exe` 不連線至任何遠端伺服器、不回傳任何遙測或使用紀錄；偏好設定僅存於本機 `%USERPROFILE%\.gomdedit\config.json`。
-* **授權與商業洽詢**（完整條文見 `LICENSE.zh-TW.md` / `LICENSE.md` 與 `THIRD_PARTY_NOTICES.txt`）：
-  > 本免費授權涵蓋標準版之個人與企業內部使用。若貴公司需要 OEM 內嵌整合、專屬客製開發、企業級大量舊檔重製顧問、或專屬技術支援與 SLA，請聯繫 GoXEDIT 官方取得商業授權。
-  * 版權歸屬：`Copyright (c) 2026 GoXEDIT Project (Lung2478). All Rights Reserved.`
-  * 商業授權聯繫方式：GoXEDIT 官方網站聯絡表單 / GitHub Issues（商用洽詢標籤）
-* **免責聲明**：本軟體及其 CLI / AI 接口皆依「現況」免費提供，不附帶任何明示或默示保證；`GoXEDIT Project (Lung2478)` 不對資料遺失、檔案損毀或業務中斷承擔賠償責任。執行 AI 或批次命令列修改前請務必自行備份原始檔案並先以 `--dry-run` 預覽驗證。
+* **開源授權**：本專案依 **Apache License 2.0** 釋出（詳見 `LICENSE`、`NOTICE` 與 `THIRD_PARTY_NOTICES.txt`）。
 
 ---
 
@@ -99,18 +98,15 @@
 | `Ctrl + Shift + L` | Toggle Files / Outline sidebar |
 | `Esc` | Commit inline block edit and re-render in Live Preview |
 
-### 4. AI Agent & Headless Batch CLI
-Beyond the desktop GUI, `GoMDEDIT.exe` provides a zero-window offline CLI for AI models and enterprise batch scripts (see `AI_INTERFACE.md` for full schemas):
+### 4. AI Agents, Built-in MCP & Headless CLI
+Beyond the desktop GUI, `GoMDEDIT.exe` embeds a **zero-Python `stdio` MCP Server (`GoMDEDIT.exe mcp`)** and a unified **Headless CLI** with strict non-overwrite `--output` guardrails (see `interfaces/AI_INTERFACE.md` and `interfaces/skills/gomdedit-operator/SKILL.md`):
 ```powershell
-.\GoMDEDIT.exe --version --report .\version.json
-.\GoMDEDIT.exe --cli fix-encoding .\docs_folder --recursive --dry-run --report .\preview.json
-.\GoMDEDIT.exe --cli check .\docs_folder --recursive --report .\check.json
+.\GoMDEDIT.exe info --json --report .\info.json
+.\GoMDEDIT.exe audit .\docs_folder --json --report .\audit.json
+.\GoMDEDIT.exe batch .\docs_folder --output .\rebuilt_docs --eol lf --json --report .\batch.json
+.\GoMDEDIT.exe check .\rebuilt_docs --json --report .\check.json
 ```
 
-### 5. Privacy, Licensing & Disclaimers
+### 5. Privacy & License
 * **Offline Privacy**: `GoMDEDIT.exe` operates with zero external CDN requests, zero telemetry, and zero cloud uploads. Local preferences live strictly at `%USERPROFILE%\.gomdedit\config.json`.
-* **Licensing & Commercial Inquiries** (see `LICENSE.md`, `LICENSE.zh-TW.md`, and `THIRD_PARTY_NOTICES.txt`):
-  > This free license covers personal and internal enterprise use of the standard edition. If your organization requires OEM embedding / integration, custom feature development, enterprise-scale legacy file batch conversion consulting, or dedicated technical support and SLA, please contact **GoXEDIT Official** for a Commercial License.
-  * Copyright: `Copyright (c) 2026 GoXEDIT Project (Lung2478). All Rights Reserved.`
-  * Contact: GoXEDIT Official Website Contact Form / GitHub Issues (`Commercial Inquiry` label)
-* **Disclaimers**: Provided **"AS IS"** without warranty of any kind. `GoXEDIT Project (Lung2478)` is not liable for data loss, file corruption, or consequential damages. Always back up original files and preview with `--dry-run` before running AI or batch CLI commands.
+* **License**: Licensed under the **Apache License 2.0** (see `LICENSE`, `NOTICE`, and `THIRD_PARTY_NOTICES.txt`).
