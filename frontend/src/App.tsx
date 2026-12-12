@@ -82,6 +82,7 @@ export const App: React.FC = () => {
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchRequest, setSearchRequest] = useState<SearchTriggerRequest | null>(null);
   const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [jumpRequest, setJumpRequest] = useState<{
     line: number;
     expandBlock?: boolean;
@@ -93,6 +94,7 @@ export const App: React.FC = () => {
 
   const liveDomRef = useRef<HTMLDivElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const printResetTimerRef = useRef<number | null>(null);
   const lastValidatedTabIdRef = useRef<string>('');
 
   const showToast = useCallback((msg: string) => {
@@ -642,6 +644,33 @@ export const App: React.FC = () => {
     }
   }, [activeTab, config.theme, config.language, showToast]);
 
+  // Sync browser native print lifecycle (e.g., WebView2 context menu Print) to lazy print container
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      if (printResetTimerRef.current) {
+        window.clearTimeout(printResetTimerRef.current);
+        printResetTimerRef.current = null;
+      }
+      setIsPrinting(true);
+    };
+    const handleAfterPrint = () => {
+      if (printResetTimerRef.current) {
+        window.clearTimeout(printResetTimerRef.current);
+        printResetTimerRef.current = null;
+      }
+      setIsPrinting(false);
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+      if (printResetTimerRef.current) {
+        window.clearTimeout(printResetTimerRef.current);
+      }
+    };
+  }, []);
+
   // Open Print & Watermark Settings Modal (Ctrl+P or File -> Print / Export PDF)
   const handlePrintPdf = useCallback(() => {
     if (!activeTab) return;
@@ -656,9 +685,19 @@ export const App: React.FC = () => {
 
   // Execute System Print after user confirms in PrintWatermarkModal
   const handleConfirmSystemPrint = useCallback(() => {
+    if (printResetTimerRef.current) {
+      window.clearTimeout(printResetTimerRef.current);
+      printResetTimerRef.current = null;
+    }
+    setIsPrinting(true);
     setPrintModalOpen(false);
     window.setTimeout(() => {
-      void desktopBridge.printDocument();
+      void desktopBridge.printDocument().finally(() => {
+        printResetTimerRef.current = window.setTimeout(() => {
+          setIsPrinting(false);
+          printResetTimerRef.current = null;
+        }, 1200);
+      });
     }, 60);
   }, []);
 
@@ -1095,6 +1134,7 @@ export const App: React.FC = () => {
                 jumpRequest={jumpRequest}
                 snippetRequest={snippetRequest}
                 liveDomRef={liveDomRef}
+                printActive={printModalOpen || isPrinting}
                 onChangeContent={handleContentChange}
                 onApplyQuickFix={handleApplyQuickFix}
                 onApplyDetectedFence={handleApplyDetectedFence}
@@ -1236,7 +1276,11 @@ export const App: React.FC = () => {
         onConfirmPrint={handleConfirmSystemPrint}
       />
 
-      {toastMsg && <div className="gomd-toast no-print">{toastMsg}</div>}
+      {toastMsg && (
+        <div className="gomd-toast no-print" role="status" aria-live="polite">
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 };

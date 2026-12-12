@@ -2,6 +2,7 @@ import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js';
 import katex from 'katex';
 import { MarkdownBlock, OutlineItem } from '../types';
+import { sanitizeRenderedHtml } from './htmlSanitizer';
 
 const ALERT_CONFIG: Record<
   string,
@@ -341,7 +342,8 @@ export function renderAntigravityMarkdown(
     return `<img ${pre}src="${src}" data-local-src="${escapeHtml(src)}"${post}>`;
   });
 
-  return html;
+  // Sanitize untrusted raw HTML tags/attributes while preserving Antigravity & KaTeX nodes
+  return isNested ? html : sanitizeRenderedHtml(html);
 }
 
 export function parseMarkdownBlocks(content: string): MarkdownBlock[] {

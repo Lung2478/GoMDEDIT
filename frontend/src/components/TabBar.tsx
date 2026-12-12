@@ -40,8 +40,12 @@ export const TabBar: React.FC<TabBarProps> = ({
     if (!activeTabId) return;
     const activeEl = tabRefs.current[activeTabId];
     if (activeEl) {
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       activeEl.scrollIntoView({
-        behavior: 'smooth',
+        behavior: reducedMotion ? 'auto' : 'smooth',
         block: 'nearest',
         inline: 'nearest',
       });
@@ -157,6 +161,8 @@ export const TabBar: React.FC<TabBarProps> = ({
       <div
         className="gomd-tabs-scroll"
         ref={scrollContainerRef}
+        role="tablist"
+        aria-label="Open documents"
         onWheel={handleWheelScroll}
       >
         {tabs.map((tab) => {
@@ -168,22 +174,32 @@ export const TabBar: React.FC<TabBarProps> = ({
               ref={(el) => {
                 tabRefs.current[tab.id] = el;
               }}
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={0}
               className={`gomd-tab ${isActive ? 'active' : ''} ${
                 isDragging ? 'is-dragging' : ''
               }`}
               onPointerDown={(e) => handleTabPointerDown(e, tab.id)}
               onClick={() => onSelectTab(tab.id)}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectTab(tab.id);
+                }
+              }}
               onAuxClick={(e) => {
                 if (e.button === 1) onCloseTab(tab.id, e);
               }}
               title={tab.path || tab.name}
             >
-              <span className="gomd-tab-icon">
+              <span className="gomd-tab-icon" aria-hidden="true">
                 {tab.isPlainText ? <FileCode size={14} /> : <FileText size={14} />}
               </span>
               <span className="gomd-tab-name">{tab.name}</span>
               {tab.isDirty && (
-                <span className="gomd-tab-dirty" title="Unsaved changes">
+                <span className="gomd-tab-dirty" title="Unsaved changes" aria-label="Unsaved changes">
                   ●
                 </span>
               )}
@@ -192,8 +208,9 @@ export const TabBar: React.FC<TabBarProps> = ({
                 className="gomd-tab-close"
                 onClick={(e) => onCloseTab(tab.id, e)}
                 title="Close Tab (Ctrl+W)"
+                aria-label={`Close ${tab.name}`}
               >
-                <X size={13} />
+                <X size={13} aria-hidden="true" />
               </button>
             </div>
           );
@@ -204,8 +221,9 @@ export const TabBar: React.FC<TabBarProps> = ({
         className="gomd-tab-add"
         onClick={onNewTab}
         title="New Tab (Ctrl+N)"
+        aria-label="New Tab"
       >
-        <Plus size={15} />
+        <Plus size={15} aria-hidden="true" />
       </button>
     </div>
   );

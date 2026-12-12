@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useId, useMemo, useRef } from 'react';
 import {
   Printer,
   X,
@@ -49,35 +49,30 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
   onConfirmPrint,
 }) => {
   const t = I18N[language];
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const pointerDownOutsideRef = useRef(false);
   const wm: WatermarkConfig = {
     ...DEFAULT_WATERMARK_CONFIG,
     ...watermark,
   };
 
   useEffect(() => {
-    if (!visible) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        e.stopPropagation();
-        onConfirmPrint();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (visible) {
+      if (!dialog.open) {
+        dialog.showModal();
       }
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [visible, onClose, onConfirmPrint]);
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [visible]);
 
   const previewSvgHtml = useMemo(
-    () => buildWatermarkSvgHtml(wm, activeFileName),
-    [wm, activeFileName]
+    () => (visible ? buildWatermarkSvgHtml(wm, activeFileName) : ''),
+    [visible, wm, activeFileName]
   );
-
-  if (!visible) return null;
 
   const updateWm = (partial: Partial<WatermarkConfig>) => {
     onChangeWatermark({
@@ -113,30 +108,77 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
           { label: t.wmPresetInternal, value: 'INTERNAL USE ONLY' },
         ];
 
+  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('button, a, textarea, select')) {
+        return;
+      }
+      e.preventDefault();
+      onConfirmPrint();
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDialogElement>) => {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const dialog = dialogRef.current;
+    if (!dialog || e.target !== dialog) {
+      pointerDownOutsideRef.current = false;
+      return;
+    }
+    const rect = dialog.getBoundingClientRect();
+    pointerDownOutsideRef.current =
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDialogElement>) => {
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    const dialog = dialogRef.current;
+    if (!dialog || !pointerDownOutsideRef.current || e.target !== dialog) {
+      pointerDownOutsideRef.current = false;
+      return;
+    }
+    pointerDownOutsideRef.current = false;
+    const rect = dialog.getBoundingClientRect();
+    const outside =
+      e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom;
+    if (outside) dialog.close();
+  };
+
   return (
-    <div
-      className="gomd-modal-backdrop no-print"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="gomd-wm-dialog no-print"
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      onClose={onClose}
+      onKeyDown={handleDialogKeyDown}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
     >
-      <div
-        className="gomd-wm-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
+      {visible && (
+      <div className="gomd-wm-modal">
         {/* Modal Header */}
         <div className="gomd-wm-header">
           <div className="gomd-wm-title">
-            <Printer size={17} />
-            <span>{t.printModalTitle}</span>
+            <Printer size={17} aria-hidden="true" />
+            <span id={titleId}>{t.printModalTitle}</span>
           </div>
           <button
             type="button"
             className="gomd-icon-btn"
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
             title={t.closeModal}
+            aria-label={t.closeModal}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
@@ -168,7 +210,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                     className={`gomd-wm-seg-btn ${wm.mode === 'text' ? 'active' : ''}`}
                     onClick={() => updateWm({ enabled: true, mode: 'text' as WatermarkMode })}
                   >
-                    <Type size={14} />
+                    <Type size={14} aria-hidden="true" />
                     <span>{t.wmModeText}</span>
                   </button>
                   <button
@@ -176,7 +218,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                     className={`gomd-wm-seg-btn ${wm.mode === 'image' ? 'active' : ''}`}
                     onClick={() => updateWm({ enabled: true, mode: 'image' as WatermarkMode })}
                   >
-                    <ImageIcon size={14} />
+                    <ImageIcon size={14} aria-hidden="true" />
                     <span>{t.wmModeImage}</span>
                   </button>
                 </div>
@@ -190,6 +232,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                     <input
                       type="text"
                       className="gomd-wm-text-input"
+                      aria-label={t.wmTextLabel}
                       value={wm.text}
                       placeholder={t.wmTextPlaceholder}
                       onChange={(e) =>
@@ -269,7 +312,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                       className="gomd-btn-cement gomd-wm-upload-btn"
                       onClick={handlePickImage}
                     >
-                      <Upload size={14} />
+                      <Upload size={14} aria-hidden="true" />
                       <span>{t.wmSelectImageBtn}</span>
                     </button>
                     {wm.imageDataUrl && (
@@ -280,8 +323,9 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                           updateWm({ imageDataUrl: '', imageName: '' })
                         }
                         title={t.wmClearImageBtn}
+                        aria-label={t.wmClearImageBtn}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                         <span>{t.wmClearImageBtn}</span>
                       </button>
                     )}
@@ -312,7 +356,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                       updateWm({ enabled: true, layout: 'tiled' as WatermarkLayout })
                     }
                   >
-                    <Grid size={14} />
+                    <Grid size={14} aria-hidden="true" />
                     <span>{t.wmLayoutTiled}</span>
                   </button>
                   <button
@@ -322,7 +366,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                       updateWm({ enabled: true, layout: 'center' as WatermarkLayout })
                     }
                   >
-                    <Maximize2 size={14} />
+                    <Maximize2 size={14} aria-hidden="true" />
                     <span>{t.wmLayoutCenter}</span>
                   </button>
                 </div>
@@ -362,6 +406,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                   </div>
                   <input
                     type="range"
+                    aria-label={t.wmOpacityLabel}
                     min={5}
                     max={50}
                     step={1}
@@ -382,6 +427,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                   </div>
                   <input
                     type="range"
+                    aria-label={t.wmScaleLabel}
                     min={50}
                     max={200}
                     step={5}
@@ -416,6 +462,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
                   </div>
                   <input
                     type="range"
+                    aria-label={t.wmRotateLabel}
                     min={-90}
                     max={90}
                     step={5}
@@ -478,7 +525,7 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
           <button
             type="button"
             className="gomd-wm-btn-secondary"
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
           >
             {t.wmCancelBtn}
           </button>
@@ -487,11 +534,12 @@ export const PrintWatermarkModal: React.FC<PrintWatermarkModalProps> = ({
             className="gomd-wm-btn-primary"
             onClick={onConfirmPrint}
           >
-            <Printer size={15} />
+            <Printer size={15} aria-hidden="true" />
             <span>{t.wmConfirmPrintBtn}</span>
           </button>
         </div>
       </div>
-    </div>
+      )}
+    </dialog>
   );
 };

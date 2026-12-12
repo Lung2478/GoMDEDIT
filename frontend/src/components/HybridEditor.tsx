@@ -30,11 +30,62 @@ interface HybridEditorProps {
   jumpRequest: { line: number; expandBlock?: boolean; ts: number } | null;
   snippetRequest: { type: string; ts: number } | null;
   liveDomRef: React.RefObject<HTMLDivElement | null>;
+  printActive?: boolean;
   onChangeContent: (newContent: string, cursorLine?: number, cursorCol?: number) => void;
   onApplyQuickFix: (diag: SyntaxDiagnostic) => void;
   onApplyDetectedFence: (suggestion: DetectedCodeSuggestion) => void;
   onOpenFileLink: (fileUri: string) => void;
   onShowToast: (msg: string) => void;
+}
+
+interface RenderedMarkdownBlockProps {
+  raw: string;
+  startLine: number;
+  className: string;
+  title?: string;
+  blockIdx?: number;
+  dataBlockIdx?: number;
+  dataStartLine?: number;
+  dataEndLine?: number;
+  onBlockClick?: (e: React.MouseEvent<HTMLDivElement>, blockIdx?: number) => void;
+}
+
+const RenderedMarkdownBlock = React.memo<RenderedMarkdownBlockProps>(
+  ({
+    raw,
+    startLine,
+    className,
+    title,
+    blockIdx,
+    dataBlockIdx,
+    dataStartLine,
+    dataEndLine,
+    onBlockClick,
+  }) => {
+    const html = useMemo(() => renderAntigravityMarkdown(raw, startLine), [raw, startLine]);
+    return (
+      <div
+        data-block-idx={dataBlockIdx}
+        data-start-line={dataStartLine}
+        data-end-line={dataEndLine}
+        className={className}
+        title={title}
+        onClick={onBlockClick ? (e) => onBlockClick(e, blockIdx) : undefined}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+);
+
+function getPreferredScrollBehavior(): ScrollBehavior {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return 'auto';
+  }
+  return 'smooth';
 }
 
 let mermaidCounter = 0;
@@ -48,6 +99,7 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
   jumpRequest,
   snippetRequest,
   liveDomRef,
+  printActive = false,
   onChangeContent,
   onApplyQuickFix,
   onApplyDetectedFence,
@@ -67,6 +119,8 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const splitPreviewRef = useRef<HTMLDivElement | null>(null);
   const printContainerRef = useRef<HTMLDivElement | null>(null);
+  const zoomDialogRef = useRef<HTMLDialogElement | null>(null);
+  const zoomPointerDownOutsideRef = useRef(false);
   const activeScrollPaneRef = useRef<'source' | 'preview' | null>(null);
   const scrollLockTimerRef = useRef<number | null>(null);
 
@@ -126,7 +180,7 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
       el.style.height = `${Math.max(58, el.scrollHeight + 6)}px`;
       el.focus();
       if (config.typewriterMode) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: 'center' });
       }
     }
   }, [editingBlockIdx, editingBlockText, config.typewriterMode]);
@@ -159,7 +213,10 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
               const blockEl = liveDomRef.current.querySelector(
                 `[data-block-idx="${chosenIdx}"]`
               ) as HTMLElement | null;
-              blockEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              blockEl?.scrollIntoView({
+                behavior: getPreferredScrollBehavior(),
+                block: 'center',
+              });
             }
             if (blockTextareaRef.current) {
               const ta = blockTextareaRef.current;
@@ -182,7 +239,10 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
             `[data-block-idx="${chosenIdx}"]`
           ) as HTMLElement | null;
           if (blockEl) {
-            blockEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            blockEl.scrollIntoView({
+              behavior: getPreferredScrollBehavior(),
+              block: 'center',
+            });
             blockEl.classList.add('gomd-flash-highlight');
             setTimeout(() => blockEl.classList.remove('gomd-flash-highlight'), 1600);
           }
@@ -316,7 +376,9 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
     const containers: HTMLElement[] = [];
     if (liveDomRef.current) containers.push(liveDomRef.current);
     if (splitPreviewRef.current) containers.push(splitPreviewRef.current);
-    if (printContainerRef.current) containers.push(printContainerRef.current);
+    if (printActive && printContainerRef.current) {
+      containers.push(printContainerRef.current);
+    }
 
     containers.forEach((root) => {
       // 1. Render Mermaid diagrams offline
@@ -336,9 +398,10 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
           stage.innerHTML = svg;
           stage.setAttribute('data-rendered-code', `${config.theme}::${rawCode}`);
         } catch (err: any) {
-          stage.innerHTML = `<pre class="agy-mermaid-error">Mermaid Syntax Error:\n${
-            err?.message || String(err)
-          }</pre>`;
+          const pre = document.createElement('pre');
+          pre.className = 'agy-mermaid-error';
+          pre.textContent = `Mermaid Syntax Error:\n${err?.message || String(err)}`;
+          stage.replaceChildren(pre);
         }
       });
 
@@ -358,7 +421,28 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
         }
       });
     });
-  }, [tab.content, editingBlockIdx, effectiveMode, config.theme, tab.path, currentFolderPath]);
+  }, [
+    tab.content,
+    editingBlockIdx,
+    effectiveMode,
+    config.theme,
+    tab.path,
+    currentFolderPath,
+    printActive,
+  ]);
+
+  // Sync Mermaid fullscreen zoom native <dialog> open state
+  useEffect(() => {
+    const dialog = zoomDialogRef.current;
+    if (!dialog) return;
+    if (zoomedSvg) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [zoomedSvg]);
 
   // Handle interactive clicks inside rendered Antigravity HTML (Checkboxes, Carousels, Copy Code, Zoom Mermaid, file:// links)
   const handleRenderedClick = (
@@ -463,6 +547,16 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
       startEditingBlock(blockIdx);
     }
   };
+
+  const handleRenderedClickRef = useRef(handleRenderedClick);
+  handleRenderedClickRef.current = handleRenderedClick;
+
+  const stableBlockClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>, blockIdx?: number) => {
+      handleRenderedClickRef.current(e, blockIdx);
+    },
+    []
+  );
 
   const updateCarouselSlide = (carousel: HTMLElement, nextIdx: number, total: number) => {
     carousel.setAttribute('data-current-slide', String(nextIdx));
@@ -838,6 +932,7 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
   }, [tab.content, tab.name, tab.cursorLine, effectiveMode, errorLineSet]);
 
   const printHtml = useMemo(() => {
+    if (!printActive) return '';
     if (tab.isPlainText) {
       const ext = tab.name.includes('.')
         ? tab.name.split('.').pop()?.toLowerCase() || 'text'
@@ -849,11 +944,12 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
       );
     }
     return renderAntigravityMarkdown(tab.content, 1);
-  }, [tab.content, tab.isPlainText, tab.name]);
+  }, [printActive, tab.content, tab.isPlainText, tab.name]);
 
   const printWatermarkHtml = useMemo(() => {
+    if (!printActive) return '';
     return buildWatermarkSvgHtml(config.watermark, tab.name);
-  }, [config.watermark, tab.name]);
+  }, [printActive, config.watermark, tab.name]);
 
   return (
     <div
@@ -890,7 +986,9 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
                   data-end-line={block.endLine}
                   className={`gomd-block-wrapper ${
                     isEditing ? 'is-editing' : 'is-rendered'
-                  } ${hasBlockError ? 'has-block-error' : ''}`}
+                  } ${hasBlockError ? 'has-block-error' : ''} ${
+                    idx >= 10 && !isEditing ? 'gomd-deferred-block' : ''
+                  }`}
                 >
                   {isEditing ? (
                     <div className="gomd-inline-editor-card no-print">
@@ -999,13 +1097,13 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
                       />
                     </div>
                   ) : (
-                    <div
+                    <RenderedMarkdownBlock
+                      raw={block.raw}
+                      startLine={block.startLine}
                       className="gomd-rendered-block agy-markdown-body"
                       title={t.clickToEditHint}
-                      onClick={(e) => handleRenderedClick(e, idx)}
-                      dangerouslySetInnerHTML={{
-                        __html: renderAntigravityMarkdown(block.raw, block.startLine),
-                      }}
+                      blockIdx={idx}
+                      onBlockClick={stableBlockClick}
                     />
                   )}
                 </div>
@@ -1072,7 +1170,7 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
                   }}
                   title={`${t.detectedLangPrefix} ${detectedCodeSuggestion.displayName} (L${detectedCodeSuggestion.startLine}–L${detectedCodeSuggestion.endLine})`}
                 >
-                  <Code size={12} />
+                  <Code size={12} aria-hidden="true" />
                   <span>
                     {t.detectedLangPrefix}{' '}
                     <strong>{detectedCodeSuggestion.displayName}</strong> ·{' '}
@@ -1136,15 +1234,14 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
             onClick={(e) => handleRenderedClick(e)}
           >
             {blocks.map((block, idx) => (
-              <div
+              <RenderedMarkdownBlock
                 key={block.id}
-                data-block-idx={idx}
-                data-start-line={block.startLine}
-                data-end-line={block.endLine}
+                raw={block.raw}
+                startLine={block.startLine}
+                dataBlockIdx={idx}
+                dataStartLine={block.startLine}
+                dataEndLine={block.endLine}
                 className="gomd-split-block"
-                dangerouslySetInnerHTML={{
-                  __html: renderAntigravityMarkdown(block.raw, block.startLine),
-                }}
               />
             ))}
           </div>
@@ -1171,16 +1268,53 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
         />
       )}
 
-      {/* Mermaid Diagram Fullscreen Zoom Modal */}
-      {zoomedSvg && (
-        <div className="gomd-zoom-modal no-print" onClick={() => setZoomedSvg(null)}>
-          <div className="gomd-zoom-card" onClick={(e) => e.stopPropagation()}>
+      {/* Mermaid Diagram Fullscreen Zoom Modal (Native Top-Layer <dialog>) */}
+      <dialog
+        ref={zoomDialogRef}
+        className="gomd-zoom-dialog no-print"
+        aria-labelledby="gomd-zoom-title"
+        {...({ closedby: 'any' } as Record<string, string>)}
+        onClose={() => setZoomedSvg(null)}
+        onPointerDown={(e) => {
+          if ('closedBy' in HTMLDialogElement.prototype) return;
+          const dialog = zoomDialogRef.current;
+          if (!dialog || e.target !== dialog) {
+            zoomPointerDownOutsideRef.current = false;
+            return;
+          }
+          const rect = dialog.getBoundingClientRect();
+          zoomPointerDownOutsideRef.current =
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom;
+        }}
+        onPointerUp={(e) => {
+          if ('closedBy' in HTMLDialogElement.prototype) return;
+          const dialog = zoomDialogRef.current;
+          if (!dialog || !zoomPointerDownOutsideRef.current || e.target !== dialog) {
+            zoomPointerDownOutsideRef.current = false;
+            return;
+          }
+          zoomPointerDownOutsideRef.current = false;
+          const rect = dialog.getBoundingClientRect();
+          const outside =
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom;
+          if (outside) dialog.close();
+        }}
+      >
+        {zoomedSvg && (
+          <div className="gomd-zoom-card">
             <div className="gomd-zoom-header">
-              <span>Mermaid Diagram Preview</span>
+              <span id="gomd-zoom-title">Mermaid Diagram Preview</span>
               <button
                 type="button"
                 className="gomd-btn-cement"
-                onClick={() => setZoomedSvg(null)}
+                aria-label={t.closeModal}
+                onClick={() => zoomDialogRef.current?.close()}
               >
                 {t.closeModal}
               </button>
@@ -1190,8 +1324,8 @@ export const HybridEditor: React.FC<HybridEditorProps> = ({
               dangerouslySetInnerHTML={{ __html: zoomedSvg }}
             />
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </div>
   );
 };

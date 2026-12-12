@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Eye,
   Code,
@@ -49,6 +49,8 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   const [encMenuOpen, setEncMenuOpen] = useState(false);
   const diagMenuRef = useRef<HTMLDivElement | null>(null);
   const encMenuRef = useRef<HTMLDivElement | null>(null);
+  const diagTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const encTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (diagnostics.length === 0) {
@@ -67,23 +69,46 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         setDiagMenuOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (encMenuOpen) {
+        e.preventDefault();
+        setEncMenuOpen(false);
+        encTriggerRef.current?.focus();
+      } else if (diagMenuOpen) {
+        e.preventDefault();
+        setDiagMenuOpen(false);
+        diagTriggerRef.current?.focus();
+      }
+    };
     window.addEventListener('mousedown', handleOutside);
-    return () => window.removeEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [encMenuOpen, diagMenuOpen]);
 
-  const text = activeTab?.content || '';
-  const charCount = activeTab ? text.length : 0;
-  const lineCount = activeTab ? text.split('\n').length : 0;
-  // Count CJK characters + English words accurately
-  const cjkMatches = activeTab ? text.match(/[\u4e00-\u9fa5]/g) || [] : [];
-  const wordMatches = activeTab
-    ? text
-        .replace(/[\u4e00-\u9fa5]/g, ' ')
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-    : [];
-  const wordCount = cjkMatches.length + wordMatches.length;
+  const { charCount, lineCount, wordCount } = useMemo(() => {
+    if (!activeTab) {
+      return { charCount: 0, lineCount: 0, wordCount: 0 };
+    }
+    const text = activeTab.content || '';
+    const chars = text.length;
+    const lines = text.split('\n').length;
+    // Count CJK characters + English words accurately
+    const cjkMatches = text.match(/[\u4e00-\u9fa5]/g) || [];
+    const wordMatches = text
+      .replace(/[\u4e00-\u9fa5]/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    return {
+      charCount: chars,
+      lineCount: lines,
+      wordCount: cjkMatches.length + wordMatches.length,
+    };
+  }, [activeTab?.content]);
 
   const setMode = (mode: EditorMode) => {
     onUpdateConfig({ editorMode: mode });
@@ -129,14 +154,15 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   return (
     <footer className="gomd-statusbar no-print">
       <div className="gomd-status-left">
-        <div className="gomd-mode-switcher">
+        <div className="gomd-mode-switcher" role="group" aria-label="Editor Mode">
           <button
             type="button"
             className={`gomd-status-btn ${config.editorMode === 'live' ? 'active' : ''}`}
             onClick={() => setMode('live')}
             title="Live Preview Mode (Ctrl+1)"
+            aria-pressed={config.editorMode === 'live'}
           >
-            <Eye size={13} />
+            <Eye size={13} aria-hidden="true" />
             <span>{t.modeLive}</span>
           </button>
           <button
@@ -144,8 +170,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             className={`gomd-status-btn ${config.editorMode === 'source' ? 'active' : ''}`}
             onClick={() => setMode('source')}
             title="Source Code Mode (Ctrl+/)"
+            aria-pressed={config.editorMode === 'source'}
           >
-            <Code size={13} />
+            <Code size={13} aria-hidden="true" />
             <span>{t.modeSource}</span>
           </button>
           <button
@@ -153,8 +180,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             className={`gomd-status-btn ${config.editorMode === 'split' ? 'active' : ''}`}
             onClick={() => setMode('split')}
             title="Split View Mode (Ctrl+\)"
+            aria-pressed={config.editorMode === 'split'}
           >
-            <Columns size={13} />
+            <Columns size={13} aria-hidden="true" />
             <span>{t.modeSplit}</span>
           </button>
         </div>
@@ -166,8 +194,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           className={`gomd-status-btn ${config.focusMode ? 'active' : ''}`}
           onClick={() => onUpdateConfig({ focusMode: !config.focusMode })}
           title={t.focusMode}
+          aria-pressed={config.focusMode}
         >
-          <Crosshair size={13} />
+          <Crosshair size={13} aria-hidden="true" />
           <span>{t.focusMode}</span>
         </button>
 
@@ -176,8 +205,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           className={`gomd-status-btn ${config.typewriterMode ? 'active' : ''}`}
           onClick={() => onUpdateConfig({ typewriterMode: !config.typewriterMode })}
           title={t.typewriterMode}
+          aria-pressed={config.typewriterMode}
         >
-          <AlignCenter size={13} />
+          <AlignCenter size={13} aria-hidden="true" />
           <span>{t.typewriterMode}</span>
         </button>
       </div>
@@ -186,7 +216,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         <div className="gomd-status-right">
           {diagnostics.length === 0 ? (
             <span className="gomd-status-syntax is-ok" title={t.syntaxOk}>
-              <CheckCircle2 size={12} />
+              <CheckCircle2 size={12} aria-hidden="true" />
               <span>{t.syntaxOk}</span>
             </span>
           ) : (
@@ -196,20 +226,23 @@ export const StatusBar: React.FC<StatusBarProps> = ({
               onMouseDown={(e) => e.preventDefault()}
             >
               <button
+                ref={diagTriggerRef}
                 type="button"
                 className="gomd-status-syntax has-issues"
                 onClick={handleToggleDiagMenuAndJump}
                 title={issueTooltip}
+                aria-expanded={diagMenuOpen}
+                aria-haspopup="menu"
               >
-                <AlertTriangle size={12} />
+                <AlertTriangle size={12} aria-hidden="true" />
                 <span>
                   {diagnostics.length} {t.syntaxIssues}
                 </span>
-                <ChevronUp size={11} />
+                <ChevronUp size={11} aria-hidden="true" />
               </button>
 
               {diagMenuOpen && (
-                <div className="gomd-diag-dropdown">
+                <div className="gomd-diag-dropdown" role="menu">
                   <div className="gomd-diag-header">
                     <span>
                       {t.syntaxMenuTitle} ({diagnostics.length})
@@ -233,7 +266,11 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                             <span className="gomd-diag-msg">{msg}</span>
                           </div>
                           <div className="gomd-diag-suggestion">
-                            <CornerDownRight size={12} className="gomd-diag-sug-icon" />
+                            <CornerDownRight
+                              size={12}
+                              className="gomd-diag-sug-icon"
+                              aria-hidden="true"
+                            />
                             <span>
                               <strong>{t.syntaxSuggestionPrefix}</strong>
                               {sug}
@@ -261,7 +298,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                                   onApplyQuickFix(d);
                                 }}
                               >
-                                <Wand2 size={11} />
+                                <Wand2 size={11} aria-hidden="true" />
                                 <span>
                                   {config.language === 'zh'
                                     ? d.quickFix.labelZh
@@ -296,6 +333,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
 
           <div className="gomd-encoding-menu-wrapper" ref={encMenuRef}>
             <button
+              ref={encTriggerRef}
               type="button"
               className={`gomd-status-badge gomd-encoding-btn ${
                 (activeTab.encoding || '').includes('FIXED') ? 'is-fixed' : ''
@@ -305,29 +343,32 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 setDiagMenuOpen(false);
               }}
               title={t.encodingMenuHint}
+              aria-expanded={encMenuOpen}
+              aria-haspopup="menu"
             >
               <span>{activeTab.encoding || 'UTF-8'}</span>
-              <ChevronUp size={11} />
+              <ChevronUp size={11} aria-hidden="true" />
             </button>
 
             {encMenuOpen && (
-              <div className="gomd-encoding-dropdown">
+              <div className="gomd-encoding-dropdown" role="menu">
                 <div className="gomd-encoding-header">{t.encodingMenuTitle}</div>
                 <button
                   type="button"
+                  role="menuitem"
                   className="gomd-encoding-item primary-action"
                   onClick={() => {
                     setEncMenuOpen(false);
                     onEncodingAction('mojibake');
                   }}
                 >
-                  <Wand2 size={13} />
+                  <Wand2 size={13} aria-hidden="true" />
                   <span>{t.fixMojibakeAction}</span>
                 </button>
 
-                <div className="gomd-encoding-divider" />
+                <div className="gomd-encoding-divider" role="separator" />
                 <div className="gomd-encoding-subheader">
-                  <RefreshCw size={11} />
+                  <RefreshCw size={11} aria-hidden="true" />
                   <span>{t.reopenWithEncodingTitle}</span>
                 </div>
 
@@ -335,6 +376,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                   <button
                     key={opt.id}
                     type="button"
+                    role="menuitem"
                     className="gomd-encoding-item"
                     onClick={() => {
                       setEncMenuOpen(false);
@@ -359,7 +401,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                   : t.wrapFenceAction
               } \`\`\`${detectedCodeSuggestion.langId}`}
             >
-              <Code size={11} />
+              <Code size={11} aria-hidden="true" />
               <span>
                 {t.detectedLangPrefix}: {detectedCodeSuggestion.displayName} (
                 {`\`\`\`${detectedCodeSuggestion.langId}`})

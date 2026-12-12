@@ -4,6 +4,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
   /* Light Cement Gray Theme (Default) */
   --theme-color: #52525b;        /* Architectural Deep Cement Gray */
   --theme-dark: #3f3f46;         /* Darker Cement Hover */
@@ -14,7 +15,7 @@
   --surface-color: #fafafa;
   --panel-bg: #f8fafc;
   --text-main: #18181b;
-  --text-muted: #71717a;
+  --text-muted: #5f5f68;
   --border-color: #e4e4e7;
   --logo-dark: #27272a;
   --radius: 8px;
@@ -27,10 +28,11 @@
 
 body.theme-dark,
 .gomd-app-shell.theme-dark {
+  color-scheme: dark;
   /* Dark Obsidian Cement Theme (Antigravity IDE Dark Mode) */
   --theme-color: #a1a1aa;
   --theme-dark: #d4d4d8;
-  --theme-accent: #71717a;
+  --theme-accent: #94949f;
   --theme-soft: rgba(161, 161, 170, 0.14);
   --bg-color: #141519;
   --canvas-bg: #0f1013;
@@ -651,8 +653,13 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 5px 10px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
   font-size: 0.83rem;
+  text-align: left;
   color: var(--text-main);
   cursor: pointer;
   transition: background 0.12s ease;
@@ -723,8 +730,13 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 5px 6px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
   font-size: 0.81rem;
+  text-align: left;
   color: var(--text-main);
   border-radius: 4px;
   cursor: pointer;
@@ -752,8 +764,13 @@ body,
   display: flex;
   align-items: center;
   gap: 7px;
+  width: 100%;
   padding: 5px 12px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
   font-size: 0.83rem;
+  text-align: left;
   color: var(--text-main);
   cursor: pointer;
   transition: background 0.12s ease;
@@ -2440,6 +2457,58 @@ body,
   box-shadow: var(--shadow-md);
 }
 
+/* Deferred off-screen Live Preview blocks for fast large-document rendering */
+.gomd-deferred-block {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 96px;
+}
+
+/* Native Top-Layer <dialog> Modals (PrintWatermarkModal & Mermaid Zoom) */
+dialog.gomd-wm-dialog,
+dialog.gomd-zoom-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  overflow: visible;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+}
+
+dialog.gomd-wm-dialog {
+  width: min(820px, calc(100vw - 32px));
+}
+
+dialog.gomd-zoom-dialog {
+  width: min(1100px, calc(100vw - 48px));
+}
+
+dialog.gomd-wm-dialog[open],
+dialog.gomd-zoom-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.gomd-wm-dialog:modal,
+dialog.gomd-zoom-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.gomd-zoom-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.gomd-wm-dialog::backdrop {
+  background: rgba(15, 15, 18, 0.58);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 .gomd-zoom-modal {
   position: fixed;
   inset: 0;
@@ -2452,7 +2521,7 @@ body,
 }
 
 .gomd-zoom-card {
-  width: 90%;
+  width: 100%;
   max-width: 1100px;
   max-height: 88vh;
   background: var(--bg-color);
@@ -3045,6 +3114,23 @@ body,
   background: #3f3f46;
 }
 
+/* Global Keyboard Focus Ring (Architectural Cement Gray, excludes editor textareas) */
+:is(button, a, [tabindex], input, select):not(.gomd-source-textarea):not(.gomd-inline-textarea):focus-visible {
+  outline: 2px solid var(--theme-color);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .print-only {
   display: none;
 }
@@ -3059,8 +3145,14 @@ body,
   .gomd-live-canvas,
   .gomd-source-pane,
   .gomd-split-preview-pane,
-  .gomd-modal-backdrop {
+  .gomd-modal-backdrop,
+  dialog.gomd-wm-dialog,
+  dialog.gomd-zoom-dialog {
     display: none !important;
+  }
+
+  .gomd-deferred-block {
+    content-visibility: visible !important;
   }
 
   body,

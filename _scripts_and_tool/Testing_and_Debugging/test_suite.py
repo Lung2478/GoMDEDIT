@@ -479,9 +479,56 @@ def run_tests() -> None:
         assert ow_mcp["code"] == "NON_OVERWRITE_VIOLATION"
         print("[PASS] 17. Built-in stdio MCP Server (initialize, ping, 6 tools, batch & NON_OVERWRITE_VIOLATION) verified")
 
-        # 18. Test Zero-Emoji Policy across source, interfaces, docs & public_repo
+        # 18. Verify Frontend Modern Web Security, Performance, Native <dialog> & A11y Upgrades (P0-P3)
+        sanitizer_path = os.path.join(PROJECT_ROOT, "frontend", "src", "utils", "htmlSanitizer.ts")
+        assert os.path.isfile(sanitizer_path), "htmlSanitizer.ts must exist"
+        sanitizer_src = Path(sanitizer_path).read_text(encoding="utf-8")
+        assert "sanitizeRenderedHtml" in sanitizer_src
+        assert "'script'" in sanitizer_src and "'iframe'" in sanitizer_src
+        assert "javascript:" in sanitizer_src
+
+        renderer_src = Path(PROJECT_ROOT, "frontend", "src", "utils", "antigravityRenderer.ts").read_text(encoding="utf-8")
+        assert "sanitizeRenderedHtml" in renderer_src
+
+        searchbar_src = Path(PROJECT_ROOT, "frontend", "src", "components", "SearchBar.tsx").read_text(encoding="utf-8")
+        assert "isComposing" in searchbar_src and "keyCode === 229" in searchbar_src
+        assert "useMemo" in searchbar_src and 'role="search"' in searchbar_src
+
+        hybrid_src = Path(PROJECT_ROOT, "frontend", "src", "components", "HybridEditor.tsx").read_text(encoding="utf-8")
+        assert "RenderedMarkdownBlock" in hybrid_src
+        assert "printActive" in hybrid_src
+        assert "stage.replaceChildren(pre)" in hybrid_src
+        assert "<dialog" in hybrid_src and "dialog.showModal()" in hybrid_src
+        assert "prefers-reduced-motion: reduce" in hybrid_src
+
+        wm_modal_src = Path(PROJECT_ROOT, "frontend", "src", "components", "PrintWatermarkModal.tsx").read_text(encoding="utf-8")
+        assert "<dialog" in wm_modal_src and "dialog.showModal()" in wm_modal_src
+        assert "closedby" in wm_modal_src and "aria-labelledby" in wm_modal_src
+        assert "isComposing" in wm_modal_src
+
+        navbar_src = Path(PROJECT_ROOT, "frontend", "src", "components", "TopNavbar.tsx").read_text(encoding="utf-8")
+        assert "aria-label=" in navbar_src and "aria-expanded={menuOpen}" in navbar_src and "aria-pressed=" in navbar_src
+
+        statusbar_src = Path(PROJECT_ROOT, "frontend", "src", "components", "StatusBar.tsx").read_text(encoding="utf-8")
+        assert "useMemo" in statusbar_src and "aria-pressed=" in statusbar_src and "aria-expanded={encMenuOpen}" in statusbar_src
+
+        tabbar_src = Path(PROJECT_ROOT, "frontend", "src", "components", "TabBar.tsx").read_text(encoding="utf-8")
+        assert 'role="tablist"' in tabbar_src and 'role="tab"' in tabbar_src and "aria-selected={isActive}" in tabbar_src
+
+        sidebar_src = Path(PROJECT_ROOT, "frontend", "src", "components", "Sidebar.tsx").read_text(encoding="utf-8")
+        assert 'role="tablist"' in sidebar_src and "aria-expanded={expanded}" in sidebar_src
+
+        css_src = Path(PROJECT_ROOT, "frontend", "src", "index.css").read_text(encoding="utf-8")
+        assert "color-scheme: light;" in css_src and "color-scheme: dark;" in css_src
+        assert "content-visibility: auto;" in css_src
+        assert "overscroll-behavior: contain;" in css_src
+        assert ":focus-visible" in css_src
+        assert "prefers-reduced-motion: reduce" in css_src
+        print("[PASS] 18. Frontend Modern Web Security, Performance, Native <dialog>, A11y & Theme Contrast checks verified")
+
+        # 19. Test Zero-Emoji Policy across source, interfaces, docs & public_repo
         check_zero_emojis()
-        print("[PASS] 18. Project-wide Zero-Emoji Policy verification (100% Line-Art SVG / Clean Text)")
+        print("[PASS] 19. Project-wide Zero-Emoji Policy verification (100% Line-Art SVG / Clean Text)")
 
     print("=== ALL GoMDEDIT TESTS PASSED SUCCESSFULLY! ===")
 
