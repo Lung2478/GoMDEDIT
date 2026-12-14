@@ -58,7 +58,7 @@
 
 ### 5. 隱私與授權
 * **離線隱私**：`GoMDEDIT.exe` 不連線至任何遠端伺服器、不回傳任何遙測或使用紀錄；偏好設定僅存於本機 `%USERPROFILE%\.gomdedit\config.json`。
-* **開源授權**：本專案依 **Apache License 2.0** 釋出（詳見 `LICENSE`、`NOTICE` 與 `THIRD_PARTY_NOTICES.txt`）。
+* **授權條款**：本發行套組依 **Apache License 2.0** 釋出（詳見 `LICENSE`、`NOTICE` 與 `THIRD_PARTY_NOTICES.txt`）。
 
 ---
 
