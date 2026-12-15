@@ -58,7 +58,7 @@
 
 ### 5. 隱私與授權
 * **離線隱私**：`GoMDEDIT.exe` 不連線至任何遠端伺服器、不回傳任何遙測或使用紀錄；偏好設定僅存於本機 `%USERPROFILE%\.gomdedit\config.json`。
-* **授權條款**：本發行套組依 **Apache License 2.0** 釋出（詳見 `LICENSE`、`NOTICE` 與 `THIRD_PARTY_NOTICES.txt`）。
+* **授權與商標**：本發行套組依 **Apache License 2.0** 釋出，個人與企業皆可免費使用；品牌名稱依 `NOTICE` 保留商標權利，第三方元件致謝見 `THIRD_PARTY_NOTICES.txt`。
 
 ---
 
@@ -109,4 +109,4 @@ Beyond the desktop GUI, `GoMDEDIT.exe` embeds a **zero-Python `stdio` MCP Server
 
 ### 5. Privacy & License
 * **Offline Privacy**: `GoMDEDIT.exe` operates with zero external CDN requests, zero telemetry, and zero cloud uploads. Local preferences live strictly at `%USERPROFILE%\.gomdedit\config.json`.
-* **License**: Licensed under the **Apache License 2.0** (see `LICENSE`, `NOTICE`, and `THIRD_PARTY_NOTICES.txt`).
+* **License & Trademarks**: Distributed under the **Apache License 2.0** (free for personal and commercial use). Brand names remain protected per `NOTICE`; bundled third-party attributions are listed in `THIRD_PARTY_NOTICES.txt`.

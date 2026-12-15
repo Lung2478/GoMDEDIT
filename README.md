@@ -64,9 +64,12 @@ Get-Content -Encoding UTF8 .\info.json
 
 ---
 
-## 三、 授權條款 (License)
+## 三、 授權與本公開倉邊界 (License & Scope)
 
-本發行套組採用 **[Apache License 2.0](./LICENSE)** 授權釋出，詳細版權與商標聲明見 [`NOTICE`](./NOTICE)，內嵌之第三方開源元件致謝清單見 [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)。
+* **免費使用與授權**：本發行套組（含單一執行檔與 `interfaces/`）依 **[Apache License 2.0](./LICENSE)** 釋出，個人與企業皆可免費使用與再分發。
+* **品牌商標保留**：`GoMDEDIT` 與 `GoXEDIT` 名稱及圖示依 Apache License 2.0 第 6 條與 [`NOTICE`](./NOTICE) 保留商標權利，衍生或再分發版本不得冒用官方品牌。
+* **本倉庫不含原始碼**：本公開倉僅提供發行包下載（Releases）、使用指南、官方 AI 介面與授權聲明，不存放應用程式原始碼。
+* **第三方元件致謝**：執行檔內嵌的前端與 Python 第三方套件授權清單見 [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)。
 
 ---
 
@@ -74,9 +77,9 @@ Get-Content -Encoding UTF8 .\info.json
 
 **GoMDEDIT** is a portable, single-file, **100% offline** Markdown, note, and code editor for Windows 10/11. It runs with zero installation, zero cloud calls, and zero telemetry — while embedding both a local **Headless CLI** (with strict non-overwrite `--output` guardrails) and a **built-in zero-dependency local `stdio` MCP Server (`GoMDEDIT.exe mcp`)** directly inside the single executable.
 
-This repository serves as the **official public release and AI interface hub** for GoMDEDIT (portable executable downloads via GitHub Releases, bilingual Quick Start, AI specifications, and license notices).
+This public repository is the **official release and AI interface hub** for GoMDEDIT (portable downloads via GitHub Releases, bilingual Quick Start, AI specifications, and license notices; application source code is not hosted here).
 
 * **Download Latest Portable Executable**: [GitHub Releases](https://github.com/Lung2478/GoMDEDIT/releases/latest)
 * **Quick Start Guide (Bilingual)**: [`Quick_Start.md`](./Quick_Start.md)
 * **AI Automation Interface, Skill & Built-in MCP Config**: [`interfaces/AI_INTERFACE.md`](./interfaces/AI_INTERFACE.md) | [`interfaces/skills/gomdedit-operator/SKILL.md`](./interfaces/skills/gomdedit-operator/SKILL.md) | [`interfaces/mcp/mcp_config_example.json`](./interfaces/mcp/mcp_config_example.json)
-* **License**: [Apache License 2.0](./LICENSE) | [`NOTICE`](./NOTICE) | [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt)
+* **License & Trademarks**: Distributed under the [Apache License 2.0](./LICENSE) (free for personal and commercial use). Brand names remain protected under Section 6 and [`NOTICE`](./NOTICE); bundled third-party notices live in [`THIRD_PARTY_NOTICES.txt`](./THIRD_PARTY_NOTICES.txt).
