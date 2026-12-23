@@ -13,12 +13,12 @@
 單一執行檔支援三種執行模式：
 
 1. **桌面視窗模式**：雙擊啟動，或傳入檔案與資料夾路徑（`GoMDEDIT.exe notes.md`）。
-2. **內建模型上下文協定（MCP）伺服器模式（建議給 AI 客戶端使用）**：執行 `GoMDEDIT.exe mcp`，透過標準輸入輸出（stdio）以 JSON-RPC 2.0 協定（`2024-11-05`）於單一行程內回應 6 個工具，沒有額外啟動子行程的延遲。
-3. **無頭命令列介面（CLI）模式**：直接傳入頂層子指令（`info`、`audit`、`check`、`fix-encoding`、`normalize`、`batch`，或 `--version`、`--help`），不開啟視窗靜默執行，並輸出標準 UTF-8 JSON（包含 `durationMs`、`totalCount`、`returnedCount` 與 `truncated` 欄位）。
+2. **內建模型上下文協定（MCP）伺服器模式（建議給 AI 客戶端使用）**：執行 `GoMDEDIT.exe mcp`，透過標準輸入輸出（stdio）以 JSON-RPC 2.0 協定（`2024-11-05`）於單一行程內回應 7 個工具，沒有額外啟動子行程的延遲。
+3. **無頭命令列介面（CLI）模式**：直接傳入頂層子指令（`info`、`audit`、`check`、`fix-encoding`、`normalize`、`batch`、`import-pdf`，或 `--version`、`--help`），不開啟視窗靜默執行，並輸出標準 UTF-8 JSON（包含 `durationMs`、`totalCount`、`returnedCount` 與 `truncated` 欄位）。
 
 所有操作遵守與 GoXEDIT 家族一致的強制安全規則：
 
-* **嚴禁覆寫原檔**：`fix-encoding`、`normalize` 與 `batch` 都強制要求獨立的 `--output` 路徑或目錄。若輸出位置與來源重疊，或位於來源目錄內部，程式會立刻阻擋並回傳退出碼 `2`（`code: "NON_OVERWRITE_VIOLATION"`）。
+* **嚴禁覆寫原檔**：`fix-encoding`、`normalize`、`batch` 與 `import-pdf` 都強制要求獨立的 `--output` 路徑或目錄。若輸出位置與來源重疊，或位於來源目錄內部，程式會立刻阻擋並回傳退出碼 `2`（`code: "NON_OVERWRITE_VIOLATION"`）。
 * **防撞檔原子寫入**：所有輸出檔與 `--report` JSON 都先寫入含程序編號（PID）與隨機碼的唯一暫存檔（`<target>.<pid>.<nonce>.gomdedit.tmp`），再透過 `os.replace()` 一次替換；若寫入失敗會自動清除暫存檔。
 * **可重試的鎖檔偵測**：遇到系統鎖檔錯誤 `PermissionError` 時，明確回傳 `"code": "FILE_LOCKED"` 與 `"retryable": true`。
 * **清單回傳上限**：MCP 工具預設 `max_items = 50`，優先保留錯誤與問題項；傳入 `0` 代表不限制。CLI 預設不限制，也可加上 `--max-items N` 或 `--report <path>` 取得完整報告。
@@ -30,6 +30,7 @@
 | :---: | :--- | :---: | :--- |
 | `0` | `status: "ok"` | `false` | 全部成功完成；讀取 JSON `summary` 向使用者回報結果。 |
 | `1` | `FILE_LOCKED` | `true` | 檔案正被其他程式鎖定；請先關閉佔用程式後再重試。 |
+| `1` | `PDF_SCANNED_UNSUPPORTED` / `PDF_ENCRYPTED_OR_CORRUPT` | `false` | PDF 為純掃描影像、無足夠文字層或受加密損毀；請勿重試，改由外部工具處理。 |
 | `1` | `issues_found` / `partial_error` / `RUNTIME_ERROR` | `false`（批次鎖檔項為 `true`） | `check` 檢出語法或連結問題，或部分檔案讀寫失敗；檢視 `items[]` 定位原因。 |
 | `2` | `NON_OVERWRITE_VIOLATION` / `INVALID_INPUT` / `INVALID_ARGUMENTS` | `false` | 參數錯誤、來源路徑不存在或觸發防覆寫保護；修正參數後重試。 |
 
@@ -69,8 +70,9 @@
 | `gomdedit_fix_encoding` | `fix-encoding` | `input_path`, `output`, `recursive?`, `extensions?`, `dry_run?`, `max_items?` | 還原雙重編碼亂碼（Mojibake）並將舊編碼轉成乾淨 UTF-8 至獨立 `output` |
 | `gomdedit_normalize` | `normalize` | `input_path`, `output`, `eol?`, `recursive?`, `extensions?`, `dry_run?`, `max_items?` | 統一 `lf` 或 `crlf` 換行並去除 BOM 至獨立 `output` |
 | `gomdedit_batch` | `batch` | `input_dir`, `output`, `eol?`, `recursive?`, `extensions?`, `dry_run?`, `max_items?` | 遞迴重製整個資料夾至獨立 `output` 目錄並回傳健檢摘要 |
+| `gomdedit_import_pdf` | `import-pdf` | `input_path`, `output`, `recursive?`, `dry_run?`, `max_items?` | 離線將數位文字版 PDF 轉為結構化 Markdown 至獨立 `output`（混合檔文首附略過頁提醒並回傳 `skippedScannedPages`；純掃描檔回傳 `PDF_SCANNED_UNSUPPORTED`） |
 
-### 4. CLI 六大子指令用法
+### 4. CLI 七大子指令用法
 
 > **Windows PowerShell 使用提醒**：`GoMDEDIT.exe` 採無黑框視窗模式封裝。在互動式 PowerShell 執行時，請搭配 `Start-Process -Wait -PassThru` 或管線 `| Out-Null` 等待結束，並一律加上 `--report <path.json>`，再用 `Get-Content -Encoding UTF8` 讀取結果。若改由 Python `subprocess.run(...)` 呼叫，程式會自動同步等待。
 
@@ -93,6 +95,9 @@ GoMDEDIT.exe normalize .\legacy_docs --output .\rebuilt_lf --eol lf --json --rep
 
 # 6. batch — 批次安全重製資料夾（修亂碼、轉 UTF-8、統一換行、去 BOM 並執行檢查）
 GoMDEDIT.exe batch .\legacy_docs --output .\rebuilt_clean --eol lf --json --report .\batch_result.json
+
+# 7. import-pdf — 離線將數位 PDF（單檔或資料夾）轉為 Markdown（強制獨立 --output，支援 --dry-run）
+GoMDEDIT.exe import-pdf .\specs --output .\specs_md --json --report .\pdf_import.json
 ```
 
 ### 5. AI 生成文件時的 Markdown 寫作規範
@@ -117,16 +122,16 @@ GoMDEDIT.exe batch .\legacy_docs --output .\rebuilt_clean --eol lf --json --repo
 One executable provides three execution modes:
 
 * **Desktop GUI**: Double-click the executable or pass file and folder paths (`GoMDEDIT.exe notes.md`).
-* **Built-in `stdio` MCP Server**: Run `GoMDEDIT.exe mcp` (JSON-RPC 2.0, Protocol `2024-11-05`). It executes all 6 tools in-process with zero subprocess startup delay. Scan and batch tools default to `max_items: 50` (problem items first; pass `0` for unlimited). See [`interfaces/mcp/mcp_config_example.json`](./mcp/mcp_config_example.json).
-* **Headless CLI**: Run top-level subcommands (`info`, `audit`, `check`, `fix-encoding`, `normalize`, `batch`) to get structured UTF-8 JSON with `durationMs`, `totalCount`, `returnedCount`, and `truncated`.
+* **Built-in `stdio` MCP Server**: Run `GoMDEDIT.exe mcp` (JSON-RPC 2.0, Protocol `2024-11-05`). It executes all 7 tools in-process with zero subprocess startup delay. Scan and batch tools default to `max_items: 50` (problem items first; pass `0` for unlimited). See [`interfaces/mcp/mcp_config_example.json`](./mcp/mcp_config_example.json).
+* **Headless CLI**: Run top-level subcommands (`info`, `audit`, `check`, `fix-encoding`, `normalize`, `batch`, `import-pdf`) to get structured UTF-8 JSON with `durationMs`, `totalCount`, `returnedCount`, and `truncated`.
 
 Every CLI and MCP call enforces three mandatory guardrails:
 
-* **Non-overwrite protection**: `fix-encoding`, `normalize`, and `batch` require a separate `--output` path strictly outside the source path. Any overlap fails fast with exit code `2` (`NON_OVERWRITE_VIOLATION`).
+* **Non-overwrite protection**: `fix-encoding`, `normalize`, `batch`, and `import-pdf` require a separate `--output` path strictly outside the source path. Any overlap fails fast with exit code `2` (`NON_OVERWRITE_VIOLATION`).
 * **Collision-safe atomic writes**: Every output file and `--report` JSON writes to a unique `<target>.<pid>.<nonce>.gomdedit.tmp` file first, then swaps in with `os.replace()`. Failed writes clean up the temp file automatically.
 * **Standard exit codes**:
   * `0`: Success (`status: "ok"`).
-  * `1`: Validation issues (`check`), locked file (`FILE_LOCKED` with `retryable: true`), or partial file error (`partial_error`).
+  * `1`: Validation issues (`check`), locked file (`FILE_LOCKED` with `retryable: true`), unsupported scanned/encrypted PDF (`PDF_SCANNED_UNSUPPORTED` / `PDF_ENCRYPTED_OR_CORRUPT` with `retryable: false`), or partial file error (`partial_error`).
   * `2`: Invalid arguments, missing source path, or `NON_OVERWRITE_VIOLATION`.
 
 ### 2. CLI and MCP Command Reference
@@ -139,6 +144,7 @@ Every CLI and MCP call enforces three mandatory guardrails:
 | `GoMDEDIT.exe fix-encoding <path> --output <dest>` | `gomdedit_fix_encoding` | `--no-recursive`, `--extensions`, `--max-items`, `--dry-run`, `--json`, `--report` | Restore Mojibake and convert legacy encodings to clean UTF-8 |
 | `GoMDEDIT.exe normalize <path> --output <dest>` | `gomdedit_normalize` | `--eol lf\|crlf`, `--no-recursive`, `--extensions`, `--max-items`, `--dry-run`, `--json`, `--report` | Normalize line endings and strip UTF-8 BOM |
 | `GoMDEDIT.exe batch <dir> --output <dir>` | `gomdedit_batch` | `--eol lf\|crlf`, `--no-recursive`, `--extensions`, `--max-items`, `--dry-run`, `--json`, `--report` | Rebuild a folder recursively and run a compatibility check |
+| `GoMDEDIT.exe import-pdf <path> --output <dest>` | `gomdedit_import_pdf` | `--no-recursive`, `--max-items`, `--dry-run`, `--json`, `--report` | Convert digital text-based PDFs offline to Markdown (rejects pure scans with `PDF_SCANNED_UNSUPPORTED`; mixed PDFs list `skippedScannedPages`) |
 
 ### 3. Agent Skill and Batch Scripts
 

@@ -74,6 +74,11 @@ We gratefully acknowledge the authors and contributors of these projects.
   Copyright (c) 2010-2026 by Jeffrey A. Clark and contributors.
   Project: https://python-pillow.org/
 
+- pdf-inspector (v1.27.x — Firecrawl Rust + PyO3 Digital PDF Parser)
+  License: MIT License
+  Copyright (c) Firecrawl and pdf-inspector contributors.
+  Project: https://github.com/firecrawl/pdf-inspector
+
 - cffi & pycparser
   License: MIT License (cffi) / BSD 3-Clause License (pycparser)
   Project: https://cffi.readthedocs.io/

@@ -26,13 +26,14 @@
 2. **離線進階排版**：
    * 完整支援 GitHub 風格擴充表格（GFM）、互動式待辦清單、5 種提示區塊（`[!NOTE]` 至 `[!CAUTION]`）與多頁輪播卡（````` ````carousel `````）。
    * 內建離線 Mermaid 流程圖與 KaTeX 數學公式渲染引擎，斷網環境下也能完整顯示。
-3. **辦公貼上、列印與亂碼還原**：
+3. **辦公貼上、數位 PDF 匯入、列印與亂碼還原**：
+   * **數位 PDF 匯入轉 Markdown**：內建離線 `pdf-inspector` 解析引擎，可透過「檔案 -> 匯入數位 PDF 轉 Markdown...」或直接將 `.pdf` 拖進視窗，還原數位文字版 PDF 的標題、清單、程式碼區塊、多欄順序與表格。若檔案為純掃描影像，系統會直接拒收並提示（不含 OCR）；若為混合型檔案，會保留數位文字頁並於文首列出略過的掃描頁碼。
    * **智慧剪貼簿分流（`Ctrl + V`）**：從 Word、Excel 或 PowerPoint 複製文字貼上時，不會誤存成圖片快照。貼上 Excel 或 Word 表格會自動轉成對齊的 Markdown 表格；貼上純螢幕截圖則自動存進同目錄的 `./assets/`。
    * **跨頁浮水印列印（`Ctrl + P`）**：支援文字與本機圖片浮水印，可選滿版交錯平鋪或單一置中，並在列印前提供迷你 A4 預覽。每次重新啟動軟體時，浮水印開關預設關閉，避免誤印。
    * **中文亂碼還原**：自動修復 CP1252 或 Latin-1 造成的雙重編碼亂碼（Mojibake），也支援手動切換 Big5、GBK 與 UTF-16 重新讀取檔案。
 4. **內建 MCP 與 CLI（全面防覆寫原檔）**：
-   * **內建 MCP（`GoMDEDIT.exe mcp`）**：免安裝 Python，透過標準輸入輸出（stdio）即可在 Antigravity、Claude Desktop 或 Cursor 掛載 6 個工具（`gomdedit_info`、`gomdedit_audit`、`gomdedit_check`、`gomdedit_fix_encoding`、`gomdedit_normalize`、`gomdedit_batch`）。預設每批回傳上限為 `max_items: 50`，並優先保留問題項。
-   * **統一 CLI**：支援 `info`、`audit`、`check`、`fix-encoding`、`normalize` 與 `batch` 六個子指令。凡是寫入操作都必須指定獨立的 `--output` 路徑，嚴禁覆寫原檔。寫入全程採防撞檔原子寫入，遇檔案鎖定會回傳 `FILE_LOCKED`，並統一輸出標準 UTF-8 JSON 格式。
+   * **內建 MCP（`GoMDEDIT.exe mcp`）**：免安裝 Python，透過標準輸入輸出（stdio）即可在 Antigravity、Claude Desktop 或 Cursor 掛載 7 個工具（`gomdedit_info`、`gomdedit_audit`、`gomdedit_check`、`gomdedit_fix_encoding`、`gomdedit_normalize`、`gomdedit_batch`、`gomdedit_import_pdf`）。預設每批回傳上限為 `max_items: 50`，並優先保留問題項。
+   * **統一 CLI**：支援 `info`、`audit`、`check`、`fix-encoding`、`normalize`、`batch` 與 `import-pdf` 七個子指令。凡是寫入操作都必須指定獨立的 `--output` 路徑，嚴禁覆寫原檔。寫入全程採防撞檔原子寫入，遇檔案鎖定會回傳 `FILE_LOCKED`，並統一輸出標準 UTF-8 JSON 格式。
 
 ### AI 自動化與介面檔案（`interfaces/`）
 
@@ -79,7 +80,7 @@ Get-Content -Encoding UTF8 .\info.json
 
 **GoMDEDIT** is a portable, single-file Markdown, note, and code editor for Windows 10 and 11. It runs completely offline with no installer, no network requests, and no telemetry.
 
-The same executable embeds both a local Headless CLI and a zero-dependency `stdio` MCP server (`GoMDEDIT.exe mcp`). External AI agents can audit, check, and rebuild local files directly without installing system Python.
+The same executable embeds both a local Headless CLI and a zero-dependency `stdio` MCP server (`GoMDEDIT.exe mcp`) exposing 7 tools, including offline digital PDF-to-Markdown import (text-based PDFs only; scanned OCR is intentionally out of scope). External AI agents can audit, check, rebuild, and import local files directly without installing system Python.
 
 This repository is the official release and AI interface hub for GoMDEDIT. It hosts portable downloads, bilingual guides, AI interface specifications, and legal notices; application source code is not stored here.
 

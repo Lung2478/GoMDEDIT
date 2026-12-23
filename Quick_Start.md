@@ -23,6 +23,7 @@
   * 從 Word、Excel 或 PowerPoint 複製文字貼上時，會自動過濾多餘的圖片快照，只貼上乾淨文字。
   * 在 Markdown 文件貼上 2 格以上的 Excel 或 Word 表格時，會自動轉成對齊的 Markdown 表格。
   * 貼上純螢幕截圖（例如 `Win + Shift + S`）時，會自動存到同目錄的 `./assets/` 並插入相對圖片語法。
+* **數位 PDF 匯入轉 Markdown**：從「檔案 -> 匯入數位 PDF 轉 Markdown...」選取 `.pdf` 檔，或直接把 `.pdf` 拖進視窗，即可離線轉為可編輯的新 Markdown 分頁（保留標題、清單、多欄閱讀順序與表格，不覆寫原檔）。本功能僅支援含文字層的數位 PDF，不支援掃描圖片或純掃描 PDF；遇混合型 PDF 時會保留數位頁並於文首列出略過頁碼。
 * **列印與浮水印（`Ctrl + P`）**：支援文字浮水印（可套用範本、日期與檔名副標）與本機圖片浮水印，可選滿版交錯平鋪或單一置中。列印或匯出 PDF 前提供迷你 A4 即時預覽；每次重啟軟體時，浮水印開關預設關閉，避免誤印。
 
 ### 3. 常用快捷鍵
@@ -60,6 +61,9 @@
 
 # 離線檢查 Markdown 圍欄、相對圖片連結、JSON 與 HTML 語法
 .\GoMDEDIT.exe check .\rebuilt_docs --json --report .\check.json
+
+# 離線匯入數位 PDF 轉為 Markdown（不覆寫原檔，純掃描 PDF 會明確拒收）
+.\GoMDEDIT.exe import-pdf .\spec.pdf --output .\spec.md --json --report .\pdf_import.json
 ```
 
 ### 5. 隱私與授權
@@ -88,6 +92,7 @@
   * Pasting text from MS Word, Excel, or PowerPoint strips Office's bundled bitmap snapshot and pastes clean text.
   * Pasting multi-cell Excel or Word tables into Markdown converts them into aligned GitHub-style tables.
   * Pasting screenshots (such as `Win + Shift + S`) saves the image to `./assets/` beside the document and inserts a relative Markdown image link.
+* **Digital PDF to Markdown Import**: Choose `File -> Import Digital PDF to Markdown...` or drag `.pdf` files onto the window to convert text-based PDFs offline into an unsaved Markdown tab (preserving headings, lists, multi-column order, and tables without touching the source PDF). Pure scanned/image-only PDFs are rejected; mixed PDFs keep digital pages and prepend a warning listing skipped pages.
 * **Print and Watermark (`Ctrl + P`)**: Add text watermarks (with presets, date/filename subtitles, and color swatches) or local image watermarks in tiled or centered layout. Check the live mini A4 preview before printing or exporting to PDF. The watermark switch resets to off each time you launch the app.
 
 ### 3. Essential Keyboard Shortcuts
@@ -116,6 +121,7 @@
 .\GoMDEDIT.exe audit .\docs_folder --json --report .\audit.json
 .\GoMDEDIT.exe batch .\docs_folder --output .\rebuilt_docs --eol lf --json --report .\batch.json
 .\GoMDEDIT.exe check .\rebuilt_docs --json --report .\check.json
+.\GoMDEDIT.exe import-pdf .\spec.pdf --output .\spec.md --json --report .\pdf_import.json
 ```
 
 ### 5. Privacy and License
