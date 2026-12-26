@@ -1,7 +1,23 @@
 {
   "mcpServers": {
     "gomdedit": {
-      "command": "C:\\path\\to\\GoMDEDIT.exe",
+      "command": "C:\\GoXEDIT\\GoMDEDIT.exe",
+      "args": ["mcp"]
+    },
+    "goslideedit": {
+      "command": "C:\\GoXEDIT\\GoSLIDEEDIT.exe",
+      "args": ["mcp"]
+    },
+    "godocxedit": {
+      "command": "C:\\GoXEDIT\\GoDOCXEDIT.exe",
+      "args": ["mcp"]
+    },
+    "gosheetsedit": {
+      "command": "C:\\GoXEDIT\\GoSHEETSEDIT.exe",
+      "args": ["mcp"]
+    },
+    "goprojectedit": {
+      "command": "C:\\GoXEDIT\\GoPROJECTEDIT.exe",
       "args": ["mcp"]
     }
   }

@@ -69,4 +69,4 @@ Report `summary.totalIssues` and list any remaining `MD_UNCLOSED_FENCE`, `MD_BRO
 
 ## 4. Reference & License
 - Full CLI / MCP schemas and Markdown authoring rules: `interfaces/AI_INTERFACE.md`.
-- Licensed under **Apache License 2.0** (`LICENSE`, `NOTICE`).
+- Dual-track license (`GoXEDIT-Binary-EULA (interfaces/: Apache-2.0)`): files inside `interfaces/` are licensed under **Apache License 2.0** (`interfaces/LICENSE`); compiled `GoMDEDIT.exe` binaries are governed by `LICENSE` (free for personal and single-organization internal use; commercial licensing in `COMMERCIAL_LICENSE.md`; trademarks in `NOTICE`).
